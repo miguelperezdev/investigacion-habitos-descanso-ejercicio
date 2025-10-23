@@ -1,5 +1,5 @@
 # ============================================================
-# 🔹 ANÁLISIS ESTADÍSTICO COMPLETO - INFERENCIA ESTADÍSTICA
+# ANÁLISIS ESTADÍSTICO COMPLETO - INFERENCIA ESTADÍSTICA
 # Proyecto: Relación entre entrenamiento físico y sueño
 # Universidad Icesi - 2025
 # ============================================================
@@ -86,7 +86,7 @@ cat("Outliers en entrenamiento total:", length(outliers_entrenamiento_total), "\
 
 # Mostrar outliers específicos
 if (length(outliers_entrenamiento_total) > 0) {
-  cat("\n📊 DATOS ATÍPICOS IDENTIFICADOS:\n")
+  cat("\n DATOS ATÍPICOS IDENTIFICADOS:\n")
   print(datos[outliers_entrenamiento_total, c("Facultad", "Sexo", "Frecuencia", "Duracion", "Entrenamiento_total", "Sueno")])
 }
 
@@ -229,9 +229,10 @@ t_test_una_muestra <- t.test(datos$Sueno, mu = 7, alternative = "two.sided")
 print(t_test_una_muestra)
 
 # 6.2 Prueba t de dos muestras (hombres vs mujeres)
-cat("\n⚖ PRUEBA T DE DOS MUESTRAS - SUEÑO POR SEXO\n")
+cat("\nPRUEBA T DE DOS MUESTRAS - SUEÑO POR SEXO\n")
 t_test_dos_muestras <- t.test(Sueno ~ Sexo, data = datos, var.equal = TRUE)
 print(t_test_dos_muestras)
+
 
 # Test de varianzas
 cat("\n TEST DE VARIANZAS (Levene)\n")
@@ -288,9 +289,10 @@ print(summary_modelo)
 cat("\n DIAGNÓSTICO DEL MODELO DE REGRESIÓN\n")
 
 # Gráficos de diagnóstico
-par(mfrow = c(2, 2))
+par(mfrow = c(2, 2), mar = c(3, 3, 2, 1))
 plot(modelo_regresion)
 par(mfrow = c(1, 1))
+
 
 # Test de normalidad de residuos
 cat("\nNormalidad de residuos del modelo:\n")
