@@ -476,3 +476,49 @@ cat("   - resultados_comparativos_piloto_vs_completa.rds\n")
 # FIN DEL SCRIPT MEJORADO CON COMPARACIÓN PILOTO vs COMPLETA
 # ============================================================
 
+# ============================================================
+#  ANÁLISIS ANOVA COMPLETO
+# ============================================================
+
+cat("\n🎓 ANÁLISIS DE VARIANZA (ANOVA)\n")
+cat("===============================\n")
+
+# 1. ANOVA por Facultad
+cat("\n📊 ANOVA - HORAS DE SUEÑO POR FACULTAD:\n")
+anova_facultad <- aov(Sueno ~ Facultad, data = muestra_completa)
+print(summary(anova_facultad))
+
+# 2. ANOVA por Sexo
+cat("\n⚖️ ANOVA - HORAS DE SUEÑO POR SEXO:\n")
+anova_sexo <- aov(Sueno ~ Sexo, data = muestra_completa)
+print(summary(anova_sexo))
+
+# 3. ANOVA de dos vías (Facultad * Sexo)
+cat("\n🔀 ANOVA DE DOS VÍAS - FACULTAD * SEXO:\n")
+anova_dos_vias <- aov(Sueno ~ Facultad * Sexo, data = muestra_completa)
+print(summary(anova_dos_vias))
+
+# 4. Verificación de supuestos del ANOVA
+cat("\n📋 VERIFICACIÓN DE SUPUESTOS DEL ANOVA:\n")
+
+# Normalidad de residuos
+cat("PRUEBA DE NORMALIDAD - SHAPIRO-WILK:\n")
+shapiro_anova <- shapiro.test(residuals(anova_facultad))
+print(shapiro_anova)
+
+# Homogeneidad de varianzas
+cat("PRUEBA DE HOMOGENEIDAD - LEVENE:\n")
+levene_anova <- leveneTest(Sueno ~ Facultad, data = muestra_completa)
+print(levene_anova)
+
+# 5. Prueba post-hoc si ANOVA es significativo
+if(summary(anova_facultad)[[1]]$"Pr(>F)"[1] < 0.05) {
+  cat("\n🔍 PRUEBA POST-HOC - TUKEY HSD:\n")
+  tukey_facultad <- TukeyHSD(anova_facultad)
+  print(tukey_facultad)
+  
+  # Visualización de diferencias
+  plot(tukey_facultad, las = 1, col = "lightblue")
+  title("Comparaciones Múltiples - Facultades")
+}
+

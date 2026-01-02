@@ -258,6 +258,7 @@ cat("\nHomogeneidad de varianzas (Levene):\n")
 levene_anova <- leveneTest(Sueno ~ Facultad, data = datos)
 print(levene_anova)
 
+
 # Test post-hoc según homogeneidad de varianzas
 if (levene_anova$`Pr(>F)`[1] > 0.05) {
   cat("\n TEST POST-HOC (LSD) - VARIANZAS HOMOGÉNEAS\n")
@@ -381,3 +382,447 @@ cat("   - resultados_analisis_completo.rds\n")
 # ============================================================
 # FIN DEL SCRIPT MEJORADO
 # ============================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ============================================================
+#  VERIFICACIÓN DE SUPUESTOS DEL MODELO DE REGRESIÓN
+# ============================================================
+
+cat("\n VERIFICACIÓN DE SUPUESTOS DEL MODELO DE REGRESIÓN\n")
+cat("===================================================\n")
+
+residuos <- residuals(modelo_regresion)
+
+# ------------------------------------------------------------
+# 1. Homogeneidad de varianzas -> Breusch-Pagan
+# ------------------------------------------------------------
+cat("\nPrueba de Breusch-Pagan (Homogeneidad de varianzas):\n")
+library(lmtest)
+bp_test <- bptest(modelo_regresion)
+print(bp_test)
+
+cat("\nHipótesis:\n")
+cat("H0: Los residuos tienen varianzas homogéneas\n")
+cat("H1: Los residuos NO tienen varianzas homogéneas\n")
+cat("Vp =", round(bp_test$p.value, 4), "\n")
+
+if (bp_test$p.value > 0.05) {
+  cat("Decisión: Acepto H0\n")
+  cat("Conclusión: Los residuos tienen varianzas homogéneas\n")
+} else {
+  cat("Decisión: Rechazo H0\n")
+  cat("Conclusión: Los residuos NO tienen varianzas homogéneas\n")
+}
+
+# ------------------------------------------------------------
+# 2. Normalidad -> Shapiro-Wilk
+# ------------------------------------------------------------
+cat("\nPrueba de Shapiro-Wilk (Normalidad):\n")
+sw_test <- shapiro.test(residuos)
+print(sw_test)
+
+cat("\nHipótesis:\n")
+cat("H0: Los residuos tienen distribución normal\n")
+cat("H1: Los residuos NO tienen distribución normal\n")
+cat("Vp =", round(sw_test$p.value, 4), "\n")
+
+if (sw_test$p.value > 0.05) {
+  cat("Decisión: Acepto H0\n")
+  cat("Conclusión: Los residuos tienen distribución normal\n")
+} else {
+  cat("Decisión: Rechazo H0\n")
+  cat("Conclusión: Los residuos NO tienen distribución normal\n")
+}
+
+# ------------------------------------------------------------
+# 3. Independencia -> Durbin-Watson
+# ------------------------------------------------------------
+cat("\nPrueba de Durbin-Watson (Independencia de errores):\n")
+library(lmtest)
+dw_test <- dwtest(modelo_regresion)
+print(dw_test)
+
+cat("\nHipótesis:\n")
+cat("H0: Los residuos son independientes\n")
+cat("H1: Los residuos NO son independientes\n")
+cat("Vp =", round(dw_test$p.value, 4), "\n")
+
+if (dw_test$p.value > 0.05) {
+  cat("Decisión: Acepto H0\n")
+  cat("Conclusión: Los residuos son independientes; no hay autocorrelación\n")
+} else {
+  cat("Decisión: Rechazo H0\n")
+  cat("Conclusión: Los residuos NO son independientes (hay autocorrelación)\n")
+}
+
+# ============================================================
+# FIN DE LA VERIFICACIÓN DE SUPUESTOS
+# ============================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+set.seed(123)
+
+# Filtrar datos válidos
+datos_validos <- datos %>%
+  filter(!is.na(Entrenamiento_total), !is.na(Sueno))
+
+# Seleccionar 4 personas reales
+muestra <- datos_validos %>% sample_n(4)
+
+cat("\nPersonas seleccionadas:\n")
+print(muestra[, c("Entrenamiento_total", "Sueno")])
+
+# Predicciones
+nuevos_datos <- data.frame(
+  Entrenamiento_total = muestra$Entrenamiento_total
+)
+
+pred_puntual <- predict(modelo_regresion, nuevos_datos)
+
+IC_media <- predict(modelo_regresion, nuevos_datos,
+                    interval = "confidence", level = 0.95)
+
+IP_individual <- predict(modelo_regresion, nuevos_datos,
+                         interval = "prediction", level = 0.95)
+
+resultado_validacion <- data.frame(
+  Entrenamiento_total = muestra$Entrenamiento_total,
+  Real = muestra$Sueno,
+  Prediccion = pred_puntual,
+  IC_Lower = IC_media[, "lwr"],
+  IC_Upper = IC_media[, "upr"],
+  PI_Lower = IP_individual[, "lwr"],
+  PI_Upper = IP_individual[, "upr"]
+)
+
+cat("\nRESULTADO DE VALIDACIÓN CON DATOS REALES:\n")
+print(resultado_validacion)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# --- 1. Preparación de la muestra de 4 personas reales ---
+
+set.seed(123)
+
+# Filtrar datos válidos
+datos_validos <- datos %>%
+  filter(!is.na(Entrenamiento_total), !is.na(Sueno))
+
+# Seleccionar 4 personas reales
+muestra <- datos_validos %>% sample_n(4)
+
+cat("\nPersonas seleccionadas:\n")
+print(muestra[, c("Entrenamiento_total", "Sueno")])
+
+# --- 2. Predicciones con el modelo ya ajustado ---
+
+nuevos_datos <- data.frame(
+  Entrenamiento_total = muestra$Entrenamiento_total
+)
+
+# Predicción puntual
+pred_puntual <- predict(modelo_regresion, nuevos_datos)
+
+# Intervalo de confianza (media poblacional)
+IC_media <- predict(
+  modelo_regresion,
+  nuevos_datos,
+  interval = "confidence",
+  level = 0.95
+)
+
+# Intervalo de predicción (individuos)
+IP_individual <- predict(
+  modelo_regresion,
+  nuevos_datos,
+  interval = "prediction",
+  level = 0.95
+)
+
+# --- 3. Construcción de la tabla final ---
+
+resultado_validacion <- data.frame(
+  Entrenamiento_total = muestra$Entrenamiento_total,
+  Real = muestra$Sueno,
+  Prediccion = pred_puntual,
+  IC_Lower = IC_media[, "lwr"],
+  IC_Upper = IC_media[, "upr"],
+  PI_Lower = IP_individual[, "lwr"],
+  PI_Upper = IP_individual[, "upr"]
+)
+
+cat("\nRESULTADO DE VALIDACIÓN CON DATOS REALES:\n")
+print(resultado_validacion)
+
+
+
+
+
+
+
+
+
+library(ggplot2)
+
+# Suponiendo que tu data frame se llama "datos"
+# y tus variables son:
+#   Entrenamiento_total  (X)
+#   Sueno                (Y)
+
+ggplot(datos, aes(x = Entrenamiento_total, y = Sueno)) +
+  geom_point(color = "steelblue", size = 2) +                       # puntos
+  geom_smooth(method = "lm", se = TRUE, color = "red", linewidth = 1.1) +   # recta + IC
+  labs(
+    title = "Relación entre Entrenamiento Total y Horas de Sueño",
+    x = "Entrenamiento total (minutos por semana)",
+    y = "Horas de sueño por noche"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5)
+  )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ==========================================
+# COMPARACIÓN AUTOMÁTICA DE MODELOS
+# ==========================================
+
+library(dplyr)
+library(MASS)
+
+# ------------------------------
+# 1. LIMPIEZA DE OUTLIERS
+# ------------------------------
+datos_limpios <- datos %>% 
+  filter(
+    between(Entrenamiento_total,
+            quantile(Entrenamiento_total, .05),
+            quantile(Entrenamiento_total, .95))
+  )
+
+# ------------------------------
+# 2. AJUSTE DE MODELOS
+# ------------------------------
+
+# Modelo lineal
+m_lineal <- lm(Sueno ~ Entrenamiento_total, data = datos)
+
+# Modelo lineal sin outliers
+m_lineal_clean <- lm(Sueno ~ Entrenamiento_total, data = datos_limpios)
+
+# Modelo cuadrático
+m_quad <- lm(Sueno ~ Entrenamiento_total + I(Entrenamiento_total^2), data = datos)
+
+# Modelo logX
+m_logX <- lm(Sueno ~ log(Entrenamiento_total + 1), data = datos)
+
+# Modelo logY
+m_logY <- lm(log(Sueno) ~ Entrenamiento_total, data = datos)
+
+# Modelo robusto
+m_robust <- rlm(Sueno ~ Entrenamiento_total, data = datos)
+
+# Modelo múltiple (si hay variables extra)
+if("Sexo" %in% names(datos) && "Facultad" %in% names(datos)) {
+  m_multiple <- lm(Sueno ~ Entrenamiento_total + Sexo + Facultad, data = datos)
+} else {
+  m_multiple <- NA
+}
+
+# ------------------------------
+# 3. EXTRAER R² DE CADA MODELO
+# ------------------------------
+r2 <- function(modelo) {
+  if (is.na(modelo)[1]) return(NA)
+  if ("rlm" %in% class(modelo)) {
+    # R2 para modelos robustos (pseudo R2)
+    return(1 - modelo$s/modelo$wresid)
+  } else {
+    return(summary(modelo)$r.squared)
+  }
+}
+
+resultados <- data.frame(
+  Modelo = c(
+    "Lineal (original)",
+    "Lineal sin outliers",
+    "Cuadrático",
+    "Log(X)",
+    "Log(Y)",
+    "Robusto",
+    "Múltiple"
+  ),
+  R2 = c(
+    r2(m_lineal),
+    r2(m_lineal_clean),
+    r2(m_quad),
+    r2(m_logX),
+    r2(m_logY),
+    r2(m_robust),
+    ifelse(is.na(m_multiple)[1], NA, r2(m_multiple))
+  )
+)
+
+# ------------------------------
+# 4. MOSTRAR RESULTADOS
+# ------------------------------
+cat("\n===== COMPARACIÓN FINAL DE R² =====\n")
+print(resultados)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ============================================================
+# PRUEBAS DE HIPÓTESIS DE 1 Y 2 MUESTRAS
+# ============================================================
+
+cat("\n🔬 PRUEBAS DE HIPÓTESIS DE 1 MUESTRA\n")
+cat("====================================\n")
+
+# 1.1 Prueba de una muestra - Sueño vs 7 horas
+cat("\n1. SUENO vs 7 HORAS (RECOMENDACIÓN)\n")
+t_test_sueno <- t.test(datos$Sueno, mu = 7, alternative = "two.sided")
+print(t_test_sueno)
+
+cat("H₀: μ_sueño = 7 horas\n")
+cat("H₁: μ_sueño ≠ 7 horas\n")
+cat("Decisión:", ifelse(t_test_sueno$p.value < 0.05, "RECHAZAR H₀", "NO RECHAZAR H₀"), "\n")
+cat("Conclusión: El sueño promedio", 
+    ifelse(t_test_sueno$p.value < 0.05, "ES", "NO ES"), 
+    "significativamente diferente de 7 horas\n")
+
+# 1.2 Prueba de una muestra - Entrenamiento vs 150 minutos
+cat("\n2. ENTRENAMIENTO vs 150 MINUTOS (RECOMENDACIÓN OMS)\n")
+t_test_entrenamiento <- t.test(datos$Entrenamiento_total, mu = 150, alternative = "two.sided")
+print(t_test_entrenamiento)
+
+cat("H₀: μ_entrenamiento = 150 minutos\n")
+cat("H₁: μ_entrenamiento ≠ 150 minutos\n")
+cat("Decisión:", ifelse(t_test_entrenamiento$p.value < 0.05, "RECHAZAR H₀", "NO RECHAZAR H₀"), "\n")
+cat("Conclusión: El entrenamiento promedio", 
+    ifelse(t_test_entrenamiento$p.value < 0.05, "ES", "NO ES"), 
+    "significativamente diferente de 150 minutos\n")
+
+cat("\n🔬 PRUEBAS DE HIPÓTESIS DE 2 MUESTRAS\n")
+cat("=====================================\n")
+
+# 2.1 Prueba de dos muestras - Sueño por sexo
+cat("\n1. SUENO POR SEXO (HOMBRES vs MUJERES)\n")
+t_test_sexo_sueno <- t.test(Sueno ~ Sexo, data = datos, var.equal = TRUE)
+print(t_test_sexo_sueno)
+
+cat("H₀: μ_sueño_hombres = μ_sueño_mujeres\n")
+cat("H₁: μ_sueño_hombres ≠ μ_sueño_mujeres\n")
+cat("Decisión:", ifelse(t_test_sexo_sueno$p.value < 0.05, "RECHAZAR H₀", "NO RECHAZAR H₀"), "\n")
+cat("Conclusión:", 
+    ifelse(t_test_sexo_sueno$p.value < 0.05, 
+           "EXISTEN diferencias significativas en sueño por sexo", 
+           "NO existen diferencias significativas en sueño por sexo"), "\n")
+
+# 2.2 Prueba de dos muestras - Entrenamiento por sexo
+cat("\n2. ENTRENAMIENTO POR SEXO (HOMBRES vs MUJERES)\n")
+t_test_sexo_entrenamiento <- t.test(Entrenamiento_total ~ Sexo, data = datos, var.equal = TRUE)
+print(t_test_sexo_entrenamiento)
+
+cat("H₀: μ_entrenamiento_hombres = μ_entrenamiento_mujeres\n")
+cat("H₁: μ_entrenamiento_hombres ≠ μ_entrenamiento_mujeres\n")
+cat("Decisión:", ifelse(t_test_sexo_entrenamiento$p.value < 0.05, "RECHAZAR H₀", "NO RECHAZAR H₀"), "\n")
+cat("Conclusión:", 
+    ifelse(t_test_sexo_entrenamiento$p.value < 0.05, 
+           "EXISTEN diferencias significativas en entrenamiento por sexo", 
+           "NO existen diferencias significativas en entrenamiento por sexo"), "\n")
+
+# 2.3 Prueba de dos muestras - Sueño por nivel de actividad
+cat("\n3. SUENO POR NIVEL DE ACTIVIDAD\n")
+
+# Crear variable binaria de actividad
+datos <- datos %>%
+  mutate(Es_activo = ifelse(Entrenamiento_total > 0, "Activo", "Sedentario"))
+
+t_test_actividad_sueno <- t.test(Sueno ~ Es_activo, data = datos, var.equal = TRUE)
+print(t_test_actividad_sueno)
+
+cat("H₀: μ_sueño_activos = μ_sueño_sedentarios\n")
+cat("H₁: μ_sueño_activos ≠ μ_sueño_sedentarios\n")
+cat("Decisión:", ifelse(t_test_actividad_sueno$p.value < 0.05, "RECHAZAR H₀", "NO RECHAZAR H₀"), "\n")
+cat("Conclusión:", 
+    ifelse(t_test_actividad_sueno$p.value < 0.05, 
+           "EXISTEN diferencias significativas en sueño entre activos y sedentarios", 
+           "NO existen diferencias significativas en sueño entre activos y sedentarios"), "\n")
+
